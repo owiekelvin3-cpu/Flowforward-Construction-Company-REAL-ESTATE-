@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes">
+  <title>FLOWFORWARD · BILLIONAIRE REAL ESTATE</title>
+  <!-- premium assets -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@200;300;400;500;600;700&family=Playfair+Display:wght@700;900&display=swap" rel="stylesheet">
+  <!-- leaflet + markercluster -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css" />
+  <!-- pannellum 360 -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pannellum@2.5.6/build/pannellum.css" />
+  <!-- swiper carousel -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.css" />
+  <!-- AOS -->
+  <link href="https://unpkg.com/aos@2.3.1/dist/aos.css" rel="stylesheet">
+  <style>
+    * { margin:0; padding:0; box-sizing:border-box; }
+    :root {
+      --obsidian: #0C0B0F; --platinum: #E5E1DB; --antique-gold: #B89B7B; --24k: #D4AF37;
+      --shadow-xl: 0 35px 70px -15px rgba(0,0,0,0.5); --transition: all 0.5s cubic-bezier(0.23, 1, 0.32, 1);
+      --font-serif: 'Playfair Display', serif; --font-sans: 'Plus Jakarta Sans', sans-serif;
+    }
+    body {
+      background: var(--obsidian);
+      color: var(--platinum);
+      font-family: var(--font-sans);
+      font-weight: 300;
+      line-height: 1.5;
+      overflow-x: hidden;
+      cursor: none; /* will be disabled on mobile */
+    }
+    /* custom cursor hidden on mobile */
+    .custom-cursor {
+      width: 12px; height: 12px; background: var(--24k); border-radius: 50%;
+      position: fixed; pointer-events: none; z-index: 9999; mix-blend-mode: difference;
+      transition: transform 0.1s; transform: translate(-50%, -50%);
+    }
+    @media (max-width: 768px) {
+      .custom-cursor { display: none; }
+      body { cursor: auto; }
+    }
+    a, button, .clickable { cursor: pointer; }
+    h1,h2,h3,h4 { font-family: var(--font-serif); font-weight: 900; letter-spacing: -0.02em; }
+    h2 { font-size: clamp(2.2rem, 10vw, 5.5rem); line-height: 1.1; }
+    .container { max-width: 1600px; margin: 0 auto; padding: 0 4%; }
+    section { padding: 5rem 0; }
+    @media (max-width: 768px) {
+      section { padding: 3rem 0; }
+    }
+    .gold-accent { color: var(--24k); }
+
+    /* preloader */
+    #preloader {
+      position: fixed; inset: 0; background: var(--obsidian); z-index: 10000;
+      display: flex; justify-content: center; align-items: center; flex-direction: column;
+      transition: opacity 1.2s;
+    }
+    .preloader-logo { font-size: clamp(2.5rem, 10vw, 5rem); font-weight: 900; font-family: var(--font-serif); color: var(--24k); letter-spacing: 4px; animation: breathe 2.5s infinite; }
+    .preloader-sub { color: var(--platinum); font-weight: 200; margin-top: 1rem; font-size: clamp(0.8rem, 3vw, 1rem); letter-spacing: 3px; }
+    @keyframes breathe { 0%{opacity:0.2;transform:scale(0.98);} 50%{opacity:1;transform:scale(1);} 100%{opacity:0.2;transform:scale(0.98);} }
+
+    /* header */
+    header {
+      position: fixed; width: 100%; top: 0; z-index: 1000;
+      background: rgba(12,11,15,0.5); backdrop-filter: blur(16px);
+      border-bottom: 1px solid rgba(255,255,255,0.02);
+      transition: var(--transition);
+    }
+    .navbar {
+      display: flex; align-items: center; justify-content: space-between;
+      height: 70px;
+    }
+    @media (min-width: 769px) {
+      .navbar { height: 100px; }
+    }
+    .logo a {
+      font-size: 1.8rem; font-weight: 900; font-family: var(--font-serif);
+      text-decoration: none; color: var(--platinum); letter-spacing: 1px;
+    }
+    @media (min-width: 769px) {
+      .logo a { font-size: 2.4rem; }
+    }
+    .nav-menu {
+      display: flex; gap: 2rem;
+    }
+    .nav-menu a {
+      text-decoration: none; color: var(--platinum); font-weight: 300;
+      letter-spacing: 1px; font-size: 0.9rem; text-transform: uppercase;
+      transition: 0.3s;
+    }
+    .nav-menu a:hover { color: var(--24k); }
+    .hamburger {
+      display: block; font-size: 2rem; background: none; border: none; color: var(--platinum);
+    }
+    @media (min-width: 769px) {
+      .hamburger { display: none; }
+    }
+    .nav-menu {
+      position: fixed; top: 0; right: -100%; width: 280px; height: 100vh;
+      background: #0C0B0F; flex-direction: column; padding: 100px 30px;
+      transition: 0.4s; border-left: 1px solid rgba(212,175,55,0.2);
+    }
+    .nav-menu.active { right: 0; }
+    @media (min-width: 769px) {
+      .nav-menu {
+        position: static; width: auto; height: auto; background: transparent;
+        flex-direction: row; padding: 0; border-left: none;
+      }
+    }
+
+    /* hero with tabs */
+    .hero {
+      min-height: 100vh; position: relative; overflow: hidden;
+      display: flex; align-items: center;
+    }
+    #heroVideo {
+      position: absolute; top: 50%; left: 50%; min-width: 100%; min-height: 100%;
+      object-fit: cover; transform: translate(-50%,-50%); filter: brightness(0.35);
+      z-index: -1;
+    }
+    .hero-content {
+      width: 100%; max-width: 1400px; margin: 0 auto; padding: 0 4%;
+    }
+    .hero h1 {
+      font-size: clamp(2.8rem, 12vw, 7rem); color: white; line-height: 1;
+      margin-bottom: 1rem;
+    }
+    .search-tabs {
+      display: flex; gap: 2px; margin-bottom: 0; background: rgba(0,0,0,0.3);
+      backdrop-filter: blur(10px); width: fit-content; border-radius: 4px 4px 0 0;
+      flex-wrap: wrap;
+    }
+    .search-tab {
+      padding: 1rem 1.5rem; background: rgba(0,0,0,0.5); color: white;
+      border: none; font-weight: 600; cursor: pointer; transition: 0.3s;
+      border-bottom: 2px solid transparent; font-size: 0.9rem;
+    }
+    @media (max-width: 480px) {
+      .search-tab { flex: 1; text-align: center; padding: 0.8rem 0.5rem; }
+    }
+    .search-tab.active { background: rgba(0,0,0,0.8); border-bottom: 2px solid var(--24k); color: var(--24k); }
+    .search-panel {
+      background: rgba(0,0,0,0.7); backdrop-filter: blur(20px); padding: 1.5rem;
+      border-radius: 0 4px 4px 4px; display: flex; flex-wrap: wrap; gap: 0.8rem;
+    }
+    .search-panel input, .search-panel select {
+      flex: 1 1 180px; padding: 1rem; background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(212,175,55,0.3); color: white; font-size: 1rem;
+      border-radius: 2px;
+    }
+    .search-panel button {
+      background: var(--24k); border: none; padding: 1rem 2rem; color: black;
+      font-weight: 700; letter-spacing: 1px; cursor: pointer; transition: 0.3s;
+      border-radius: 2px; width: 100%;
+    }
+    @media (min-width: 769px) {
+      .search-panel button { width: auto; padding: 1rem 4rem; }
+    }
+    /* advanced filters toggle */
+    .filter-toggle {
+      background: rgba(212,175,55,0.1); border: 1px solid var(--24k);
+      color: var(--24k); padding: 0.8rem; text-align: center; margin: 1rem 0;
+      cursor: pointer; font-weight: 600; border-radius: 4px;
+    }
+    .advanced-filters {
+      background: #111013; padding: 1.5rem; margin: 1rem 0 0;
+      border: 1px solid rgba(212,175,55,0.1); display: none;
+      grid-template-columns: 1fr; gap: 1rem;
+    }
+    .advanced-filters.show { display: grid; }
+    @media (min-width: 769px) {
+      .advanced-filters {
+        display: grid; grid-template-columns: repeat(auto-fit, minmax(200px,1fr));
+        padding: 2rem;
+      }
+      .filter-toggle { display: none; }
+    }
+    .filter-group label {
+      display: block; font-size: 0.7rem; letter-spacing: 2px; color: var(--24k);
+      margin-bottom: 0.3rem;
+    }
+    .filter-group input, .filter-group select {
+      width: 100%; background: rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.1);
+      padding: 0.8rem; color: white; border-radius: 2px;
+    }
+
+    /* property cards */
+    .property-grid {
+      display: grid; grid-template-columns: 1fr; gap: 1.5rem; margin-top: 2rem;
+    }
+    @media (min-width: 640px) {
+      .property-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (min-width: 1024px) {
+      .property-grid { grid-template-columns: repeat(3, 1fr); }
+    }
+    .property-card {
+      background: #111013; border: 1px solid rgba(212,175,55,0.1);
+      transition: var(--transition); position: relative;
+    }
+    .card-media { position: relative; height: 220px; overflow: hidden; }
+    .card-media img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.6s; }
+    .property-card:hover img { transform: scale(1.05); }
+    .card-badge {
+      position: absolute; top: 10px; left: 10px; background: var(--24k); color: black;
+      padding: 0.2rem 1rem; font-weight: 700; font-size: 0.7rem; letter-spacing: 1px;
+      z-index: 2;
+    }
+    .favorite-btn {
+      position: absolute; top: 10px; right: 10px; background: rgba(0,0,0,0.5);
+      width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center;
+      justify-content: center; color: white; font-size: 1.2rem; cursor: pointer;
+      transition: 0.3s; border: 1px solid rgba(255,255,255,0.2); z-index: 2;
+    }
+    .favorite-btn.active { background: var(--24k); color: black; }
+    .card-content { padding: 1.5rem; }
+    .price { font-size: 2rem; font-family: var(--font-serif); color: var(--24k); }
+    .address { color: #A0A0A0; margin: 0.5rem 0; font-size: 0.9rem; }
+    .specs {
+      display: flex; flex-wrap: wrap; gap: 1rem; margin: 1rem 0;
+      font-size: 0.9rem;
+    }
+    .specs span i { color: var(--24k); margin-right: 0.3rem; }
+    .agent {
+      display: flex; align-items: center; gap: 1rem; margin-top: 1rem;
+      border-top: 1px solid rgba(255,255,255,0.05); padding-top: 1rem;
+    }
+    .agent img { width: 36px; height: 36px; border-radius: 50%; object-fit: cover; border: 1px solid var(--24k); }
+
+    /* map */
+    #map { height: 400px; width: 100%; border-radius: 4px; border: 1px solid var(--24k); margin-top: 1rem; }
+    @media (min-width: 769px) { #map { height: 600px; } }
+    .map-filter {
+      display: flex; flex-direction: column; gap: 0.8rem; margin-bottom: 1rem;
+    }
+    @media (min-width: 480px) { .map-filter { flex-direction: row; flex-wrap: wrap; } }
+    .insight-card {
+      background: rgba(0,0,0,0.6); backdrop-filter: blur(10px); padding: 1rem;
+      border-left: 3px solid var(--24k); margin: 0.5rem 0; font-size: 0.9rem;
+    }
+
+    /* market trends */
+    .trends-container {
+      display: grid; grid-template-columns: 1fr; gap: 1.5rem;
+      background: #111013; padding: 1.5rem; border: 1px solid rgba(212,175,55,0.1);
+      margin: 1.5rem 0;
+    }
+    @media (min-width: 768px) { .trends-container { grid-template-columns: 1fr 1fr; } }
+
+    /* saved searches */
+    .saved-searches { background: #111013; padding: 1.5rem; margin: 1.5rem 0; }
+    .saved-item {
+      display: flex; flex-direction: column; gap: 0.5rem; align-items: flex-start;
+      padding: 1rem; border-bottom: 1px solid rgba(255,255,255,0.05);
+    }
+    @media (min-width: 480px) { .saved-item { flex-direction: row; align-items: center; justify-content: space-between; } }
+    .alert-toggle {
+      width: 40px; height: 20px; background: #333; border-radius: 20px;
+      position: relative; cursor: pointer; flex-shrink: 0;
+    }
+    .alert-toggle span {
+      display: block; width: 16px; height: 16px; background: white; border-radius: 50%;
+      position: absolute; top: 2px; left: 2px; transition: 0.3s;
+    }
+    .alert-toggle.active { background: var(--24k); }
+    .alert-toggle.active span { left: 22px; }
+
+    /* 360 tour */
+    .tour-wrapper {
+      display: grid; grid-template-columns: 1fr; gap: 2rem;
+      background: #050405; padding: 2rem; border-radius: 4px;
+      border: 1px solid rgba(212,175,55,0.15);
+    }
+    @media (min-width: 769px) { .tour-wrapper { grid-template-columns: 1fr 1.5fr; } }
+    #panorama { width: 100%; height: 300px; }
+    @media (min-width: 769px) { #panorama { height: 550px; } }
+
+    /* calculator & forms */
+    .calc-grid {
+      display: grid; grid-template-columns: 1fr; gap: 1.5rem;
+    }
+    @media (min-width: 769px) { .calc-grid { grid-template-columns: 1fr 1fr; gap: 3rem; } }
+    .calc-card { background: #111013; padding: 2rem; border: 1px solid rgba(212,175,55,0.1); }
+    @media (min-width: 769px) { .calc-card { padding: 4rem; } }
+    .calc-input-group { margin-bottom: 1.5rem; }
+    .calc-input-group label {
+      display: block; font-size: 0.7rem; letter-spacing: 2px; color: var(--24k);
+      margin-bottom: 0.3rem;
+    }
+    .calc-input-group input {
+      width: 100%; background: transparent; border: none;
+      border-bottom: 1px solid rgba(255,255,255,0.1); padding: 0.8rem 0;
+      color: white; font-size: 1.2rem; outline: none;
+    }
+    #monthlyPayment { font-size: 2rem; color: var(--24k); font-family: var(--font-serif); }
+    .step { display: none; } .step.active-step { display: block; }
+    .step-field {
+      width: 100%; background: rgba(0,0,0,0.4); border: 1px solid var(--24k);
+      padding: 1rem; color: white; margin-bottom: 1.2rem; border-radius: 2px;
+    }
+
+    /* footer */
+    footer { background: #030203; padding: 3rem 0 2rem; border-top: 1px solid rgba(212,175,55,0.2); }
+    .footer-grid {
+      display: grid; grid-template-columns: 1fr; gap: 2rem;
+    }
+    @media (min-width: 640px) { .footer-grid { grid-template-columns: 2fr 1fr 1fr; } }
+    .footer-logo { font-size: 2rem; font-family: var(--font-serif); color: var(--24k); }
+    .footer-links a { color: var(--platinum); text-decoration: none; display: block; margin-bottom: 0.8rem; transition: 0.3s; font-size: 0.9rem; }
+    .floating-wa, .back-to-top {
+      position: fixed; right: 15px; width: 55px; height: 55px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center; font-size: 1.6rem;
+      z-index: 900; transition: 0.3s; background: var(--24k); color: black;
+      border: none; cursor: pointer; box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+    }
+    @media (min-width: 769px) {
+      .floating-wa, .back-to-top { width: 70px; height: 70px; right: 30px; }
+    }
+    .floating-wa { bottom: 15px; background: #25D366; color: white; }
+    .back-to-top { bottom: 80px; background: var(--obsidian); border: 1px solid var(--24k); color: white; opacity: 0; pointer-events: none; }
+    .back-to-top.visible { opacity: 1; pointer-events: auto; }
+    @media (max-width: 480px) {
+      .back-to-top { bottom: 70px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="custom-cursor" id="cursor"></div>
+  <div id="preloader">
+    <div class="preloader-logo">FLOWFORWARD</div>
+    <div class="preloader-sub">BILLIONAIRE REAL ESTATE</div>
+  </div>
+
+  <header id="header">
+    <div class="container navbar">
+      <div class="logo"><a href="#">FLOWFORWARD</a></div>
+      <button class="hamburger" id="hamburger"><i class="fas fa-bars"></i></button>
+      <nav class="nav-menu" id="navMenu">
+        <a href="#home">Home</a><a href="#properties">Estates</a><a href="#mapSection">Locations</a><a href="#tours">Immersion</a><a href="#market">Market</a><a href="#contact">Concierge</a>
+      </nav>
+    </div>
+  </header>
+
+  <section id="home" class="hero">
+    <video id="heroVideo" autoplay muted loop playsinline poster="https://images.unsplash.com/photo-1600607687920-4e2a09cf159d?w=2000">
+      <source src="https://videos.pexels.com/video-files/6189350/6189350-uhd_3840_2160_30fps.mp4" type="video/mp4">
+    </video>
+    <div class="hero-content">
+      <h1>Where <span class="gold-accent">billions</span> find home</h1>
+      <div class="search-tabs">
+        <button class="search-tab active">BUY</button>
+        <button class="search-tab">RENT</button>
+        <button class="search-tab">SOLD</button>
+      </div>
+      <div class="search-panel">
+        <input type="text" placeholder="Address, neighborhood..." id="searchLocation">
+        <select id="searchPrice"><option>Min price</option><option>₦500M</option><option>₦1B</option><option>₦5B+</option></select>
+        <select id="searchPriceMax"><option>Max price</option><option>₦1B</option><option>₦5B</option><option>No limit</option></select>
+        <select id="searchType"><option>Property type</option><option>Villa</option><option>Penthouse</option><option>Estate</option></select>
+        <button id="searchBtn"><i class="fas fa-search"></i> SEARCH</button>
+      </div>
+      <div class="filter-toggle" id="filterToggle">🔍 ADVANCED FILTERS</div>
+      <div class="advanced-filters" id="advancedFilters">
+        <div class="filter-group"><label>BEDS</label><select><option>Any</option><option>4+</option><option>5+</option><option>6+</option></select></div>
+        <div class="filter-group"><label>BATHS</label><select><option>Any</option><option>4+</option><option>5+</option><option>6+</option></select></div>
+        <div class="filter-group"><label>SQ FT (min)</label><input type="number" placeholder="e.g., 5000"></div>
+        <div class="filter-group"><label>LOT SIZE (acres)</label><input type="number" step="0.1" placeholder="1+"></div>
+        <div class="filter-group"><label>KEYWORDS</label><input type="text" placeholder="pool, smart..."></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="properties">
+    <div class="container">
+      <h2 data-aos="fade-right">Curated <span class="gold-accent">·</span> for the 0.1%</h2>
+      <div class="property-grid" id="propertyGrid"></div>
+    </div>
+  </section>
+
+  <section id="mapSection">
+    <div class="container">
+      <h2 data-aos="fade-left">Cartography of <span class="gold-accent">power</span></h2>
+      <div class="map-filter">
+        <select id="mapFilterPrice"><option>All prices</option><option>Under ₦1B</option><option>₦1B–₦3B</option><option>Above ₦3B</option></select>
+        <button id="fitBounds" style="background:transparent; border:1px solid var(--24k); color:white; padding:0.8rem;">Zoom to all</button>
+      </div>
+      <div id="map"></div>
+      <div class="insight-card" id="neighborhoodInsight">Click a marker for neighborhood data</div>
+    </div>
+  </section>
+
+  <section id="market">
+    <div class="container">
+      <h2 data-aos="zoom-in">Market <span class="gold-accent">trends</span></h2>
+      <div class="trends-container">
+        <div><canvas id="priceChart"></canvas></div>
+        <div><canvas id="daysChart"></canvas></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="container">
+    <div class="saved-searches">
+      <h3>Your saved searches & alerts</h3>
+      <div id="savedSearchesList"></div>
+      <button id="addSavedSearch" style="background:var(--24k); border:none; padding:1rem; margin-top:1rem; width:100%;">+ Save current filters</button>
+    </div>
+  </section>
+
+  <section id="tours">
+    <div class="container tour-wrapper" data-aos="zoom-in">
+      <div>
+        <h2 style="color:white;">Virtual sovereignty</h2>
+        <p style="color:#A0A0A0;">Walk through the $28M Ikoyi Palace. 18 hotspots.</p>
+        <div style="display:flex; gap:1rem; flex-wrap:wrap;">
+          <button id="tourPrev" style="border:1px solid var(--24k); background:transparent; color:white; padding:0.8rem 1.5rem;"><i class="fas fa-arrow-left"></i> Prev</button>
+          <button id="tourNext" style="background:var(--24k); color:black; padding:0.8rem 1.5rem;">Next <i class="fas fa-arrow-right"></i></button>
+        </div>
+        <p id="sceneName" style="margin-top:1rem;">Current: Grand Atrium</p>
+      </div>
+      <div id="panorama"></div>
+    </div>
+  </section>
+
+  <section class="container">
+    <div class="calc-grid">
+      <div class="calc-card" data-aos="flip-left">
+        <h3>Wealth calculator</h3>
+        <div class="calc-input-group"><label>Property value (₦)</label><input type="number" id="priceInput" value="1250000000"></div>
+        <div class="calc-input-group"><label>Down payment %</label><input type="number" id="downPercent" value="30"></div>
+        <div class="calc-input-group"><label>Annual rate (%)</label><input type="number" id="rateInput" value="9.5" step="0.1"></div>
+        <div class="calc-input-group"><label>Years</label><input type="number" id="termInput" value="10"></div>
+        <button id="calcBtn" style="background:var(--24k); color:black; width:100%; padding:1rem;">CALCULATE</button>
+        <div id="monthlyPayment">₦0</div>
+        <canvas id="mortgageChart" style="height:200px; margin-top:2rem;"></canvas>
+      </div>
+      <div class="calc-card" data-aos="flip-right">
+        <h3>Private curator</h3>
+        <form id="leadForm">
+          <div class="step active-step" data-step="1">
+            <label>Preferred architecture</label>
+            <select class="step-field"><option>Neo‑brutalist</option><option>Palladian</option><option>Ultra‑modern</option></select>
+            <button type="button" class="nextStep" style="background:transparent; border:1px solid var(--24k); color:white; padding:0.8rem; width:100%;">→ Next</button>
+          </div>
+          <div class="step" data-step="2">
+            <label>Budget range</label>
+            <select class="step-field"><option>₦500M – ₦2B</option><option>₦2B – ₦5B</option><option>₦5B+</option></select>
+            <button type="button" class="nextStep" style="background:transparent; border:1px solid var(--24k); color:white; padding:0.8rem; width:100%;">→ Next</button>
+          </div>
+          <div class="step" data-step="3">
+            <label>Full name</label><input class="step-field" placeholder="James Bond">
+            <label>Private email</label><input class="step-field" placeholder="james@bond.com">
+            <button type="submit" style="background:var(--24k); color:black; padding:1rem; width:100%;">submit enquiry</button>
+          </div>
+        </form>
+        <div style="margin-top:2rem;">
+          <h4>Your shortlist <span id="wishCount">0</span></h4>
+          <ul id="wishlistItems" style="list-style:none;"></ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="contact">
+    <div class="container">
+      <h2 data-aos="fade-up">Benin <span class="gold-accent">·</span> headquarters</h2>
+      <div style="display:grid; grid-template-columns:1fr; gap:2rem; margin-top:2rem;">
+        <div>
+          <p style="font-size:1.5rem;">96 Sakponba Rd, <br>Benin City 300104</p>
+          <p style="color:var(--24k);">+234 807 587 4780</p>
+          <p>concierge@flowforward.ng</p>
+        </div>
+        <div id="agency-map" style="height:300px;"></div>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <div class="container footer-grid">
+      <div>
+        <div class="footer-logo">FLOWFORWARD</div>
+        <p style="margin-top:1rem;">Billionaire real estate · since 1999</p>
+      </div>
+      <div class="footer-links"><h4>Navigate</h4><a href="#">Estates</a><a href="#">Market report</a><a href="#">Family office</a></div>
+      <div class="footer-links"><h4>Legal</h4><a href="#">Privacy</a><a href="#">Terms</a><a href="#">Cookies</a></div>
+    </div>
+    <div style="text-align:center; border-top:1px solid rgba(212,175,55,0.1); padding-top:2rem; margin-top:2rem;">© 2026 FLOWFORWARD — all rights reserved</div>
+  </footer>
+
+  <a href="https://wa.me/2348075874780" class="floating-wa"><i class="fab fa-whatsapp"></i></a>
+  <button class="back-to-top" id="backToTop"><i class="fas fa-chevron-up"></i></button>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/pannellum@2.5.6/build/pannellum.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/aos@2.3.1/dist/aos.js"></script>
+  <script>
+    (function() {
+      AOS.init({ duration: 1200, once: true, disable: 'mobile' });
+
+      // custom cursor (disabled on mobile via CSS)
+      const cursor = document.getElementById('cursor');
+      document.addEventListener('mousemove', (e) => { if (window.innerWidth > 768) { cursor.style.left = e.clientX + 'px'; cursor.style.top = e.clientY + 'px'; } });
+      document.querySelectorAll('a, button, .clickable').forEach(el => {
+        el.addEventListener('mouseenter', () => { if (window.innerWidth > 768) cursor.style.transform = 'translate(-50%,-50%) scale(2.5)'; });
+        el.addEventListener('mouseleave', () => { if (window.innerWidth > 768) cursor.style.transform = 'translate(-50%,-50%) scale(1)'; });
+      });
+
+      // preloader
+      window.addEventListener('load', () => { setTimeout(() => { document.getElementById('preloader').style.opacity = '0'; setTimeout(() => document.getElementById('preloader').style.display = 'none', 1200); }, 1800); });
+
+      // header scroll & back to top
+      const header = document.getElementById('header'), backBtn = document.getElementById('backToTop');
+      window.addEventListener('scroll', () => { if (scrollY > 200) { backBtn.classList.add('visible'); header.style.background = 'rgba(12,11,15,0.9)'; } else { backBtn.classList.remove('visible'); header.style.background = 'rgba(12,11,15,0.5)'; } });
+      backBtn.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+
+      // mobile menu
+      const hamburger = document.getElementById('hamburger'), navMenu = document.getElementById('navMenu');
+      hamburger.addEventListener('click', () => { navMenu.classList.toggle('active'); hamburger.innerHTML = navMenu.classList.contains('active') ? '<i class="fas fa-times"></i>' : '<i class="fas fa-bars"></i>'; });
+
+      // advanced filters toggle (mobile)
+      const filterToggle = document.getElementById('filterToggle');
+      const advancedFilters = document.getElementById('advancedFilters');
+      filterToggle.addEventListener('click', () => { advancedFilters.classList.toggle('show'); filterToggle.textContent = advancedFilters.classList.contains('show') ? '🔍 HIDE FILTERS' : '🔍 ADVANCED FILTERS'; });
+
+      // PROPERTIES DATA
+      const properties = [
+        { id:'e1', title:'Ikoyi Palace', price:2800000000, beds:8, baths:10, sqft:12000, lot:2.5, address:'1 GRA, Ikoyi', agent:'Chioma E.', agentImg:'https://randomuser.me/api/portraits/women/44.jpg', img:'https://images.unsplash.com/photo-1613490493576-7fde63acd811?w=900&q=90', coords:[6.446,3.435], badge:'HERITAGE' },
+        { id:'e2', title:'The Sky Nest', price:950000000, beds:5, baths:6, sqft:6500, lot:0.8, address:'15 Phase 5, GRA', agent:'Dele A.', agentImg:'https://randomuser.me/api/portraits/men/32.jpg', img:'https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?w=900&q=90', coords:[6.348,5.602], badge:'PENTHOUSE' },
+        { id:'e3', title:'Eko Penthouse', price:4100000000, beds:6, baths:8, sqft:15000, lot:3.0, address:'10 VI, Lagos', agent:'Sarah K.', agentImg:'https://randomuser.me/api/portraits/women/68.jpg', img:'https://images.unsplash.com/photo-1600566753190-17f0baa2a6c3?w=900&q=90', coords:[6.428,3.422], badge:'SMART' },
+        { id:'e4', title:'Hilltop Haven', price:1850000000, beds:7, baths:7, sqft:11000, lot:4.2, address:'22 Ikpoba Hill', agent:'Mike O.', agentImg:'https://randomuser.me/api/portraits/men/75.jpg', img:'https://images.unsplash.com/photo-1570129477492-45c003edd2be?w=900&q=90', coords:[6.314,5.630], badge:'PREMIUM' },
+        { id:'e5', title:'The Glass Wing', price:3250000000, beds:5, baths:6, sqft:9000, lot:1.6, address:'8 Phase 2, GRA', agent:'Zara M.', agentImg:'https://randomuser.me/api/portraits/women/90.jpg', img:'https://images.unsplash.com/photo-1613977257363-707ba9348221?w=900&q=90', coords:[6.336,5.604], badge:'ULTRA' }
+      ];
+
+      // render property grid
+      const grid = document.getElementById('propertyGrid');
+      grid.innerHTML = properties.map(p => `
+        <div class="property-card" data-id="${p.id}">
+          <span class="card-badge">${p.badge}</span>
+          <div class="favorite-btn" data-id="${p.id}"><i class="far fa-heart"></i></div>
+          <div class="card-media"><img src="${p.img}" alt="${p.title}" loading="lazy"></div>
+          <div class="card-content">
+            <div class="price">₦${(p.price/1e9).toFixed(2)}B</div>
+            <div class="address"><i class="fas fa-map-marker-alt" style="color:var(--24k);"></i> ${p.address}</div>
+            <div class="specs"><span><i class="fas fa-bed"></i> ${p.beds} beds</span><span><i class="fas fa-bath"></i> ${p.baths} baths</span><span><i class="fas fa-vector-square"></i> ${p.sqft} ft²</span></div>
+            <div class="agent"><img src="${p.agentImg}" alt="agent"><span>${p.agent}</span></div>
+          </div>
+        </div>`).join('');
+
+      // wishlist
+      let wishlist = JSON.parse(localStorage.getItem('ff_wish')) || [];
+      function updateWishlistUI() {
+        document.getElementById('wishCount').innerText = wishlist.length;
+        const list = document.getElementById('wishlistItems');
+        list.innerHTML = wishlist.map(id => { let p = properties.find(x => x.id === id); return p ? `<li style="display:flex; justify-content:space-between; padding:0.3rem 0;">${p.title} <i class="fas fa-times remove-wish" data-id="${p.id}" style="color:var(--24k); cursor:pointer;"></i></li>` : ''; }).join('');
+        localStorage.setItem('ff_wish', JSON.stringify(wishlist));
+        document.querySelectorAll('.favorite-btn').forEach(btn => {
+          const id = btn.dataset.id;
+          if (wishlist.includes(id)) { btn.classList.add('active'); btn.innerHTML = '<i class="fas fa-heart"></i>'; } else { btn.classList.remove('active'); btn.innerHTML = '<i class="far fa-heart"></i>'; }
+        });
+      }
+      document.addEventListener('click', (e) => {
+        if (e.target.closest('.favorite-btn')) {
+          const btn = e.target.closest('.favorite-btn'); const id = btn.dataset.id;
+          if (wishlist.includes(id)) { wishlist = wishlist.filter(x => x !== id); } else { wishlist.push(id); }
+          updateWishlistUI();
+        }
+        if (e.target.classList.contains('remove-wish')) { wishlist = wishlist.filter(x => x !== e.target.dataset.id); updateWishlistUI(); }
+      });
+      updateWishlistUI();
+
+      // MAP
+      const map = L.map('map', { scrollWheelZoom: false }).setView([6.335,5.605], 12);
+      L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', { attribution: '©CartoDB' }).addTo(map);
+      const markers = L.markerClusterGroup();
+      properties.forEach(p => {
+        let m = L.marker(p.coords, { icon: L.divIcon({ className: 'custom-marker', html: '<i class="fas fa-crown" style="color:var(--24k); font-size:20px;"></i>', iconSize: [30,30] }) })
+          .bindPopup(`<b>${p.title}</b><br>₦${(p.price/1e9).toFixed(2)}B<br><span>${p.beds} beds, ${p.baths} baths</span>`);
+        m.on('click', () => { document.getElementById('neighborhoodInsight').innerHTML = `🏫 School rating: 9/10 · 🚗 Commute: 12 min · 🚶 Walk score: 85`; });
+        markers.addLayer(m);
+      });
+      map.addLayer(markers);
+      document.getElementById('fitBounds').addEventListener('click', () => { let group = L.featureGroup(properties.map(p => L.marker(p.coords))); map.fitBounds(group.getBounds().pad(0.2)); });
+
+      // agency map
+      const agencyMap = L.map('agency-map', { scrollWheelZoom: false }).setView([6.3266,5.6150], 16);
+      L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png').addTo(agencyMap);
+      L.marker([6.3266,5.6150]).addTo(agencyMap).bindPopup('Flowforward HQ').openPopup();
+
+      // market charts
+      new Chart(document.getElementById('priceChart'), { type:'line', data:{ labels:['Jan','Feb','Mar','Apr','May','Jun'], datasets:[{ label:'Median Price (₦M)', data:[850,920,1010,1080,1150,1220], borderColor:'#D4AF37', backgroundColor:'transparent' }] }, options:{ responsive:true, maintainAspectRatio:false } });
+      new Chart(document.getElementById('daysChart'), { type:'bar', data:{ labels:['Jan','Feb','Mar','Apr','May','Jun'], datasets:[{ label:'Days on Market', data:[65,58,52,47,42,38], backgroundColor:'#D4AF37' }] }, options:{ responsive:true, maintainAspectRatio:false } });
+
+      // saved searches
+      const savedContainer = document.getElementById('savedSearchesList');
+      let savedSearches = JSON.parse(localStorage.getItem('ff_saved')) || ['GRA Phase 1: 4+ beds, ₦1B-₦3B', 'Ikoyi: 5+ beds, pool'];
+      function renderSaved() {
+        savedContainer.innerHTML = savedSearches.map(s => `<div class="saved-item"><span>${s}</span><div class="alert-toggle" onclick="this.classList.toggle('active')"><span></span></div></div>`).join('');
+      }
+      renderSaved();
+      document.getElementById('addSavedSearch').addEventListener('click', () => { let newSearch = prompt('Name this search', 'My new search'); if(newSearch) { savedSearches.push(newSearch); localStorage.setItem('ff_saved', JSON.stringify(savedSearches)); renderSaved(); } });
+
+      // 360 PANORAMA
+      let sceneIdx = 0; const scenes = [{ type:'equirectangular', panorama:'https://pannellum.org/images/alma.jpg', title:'Grand Atrium' }, { type:'equirectangular', panorama:'https://pannellum.org/images/cerro-torre.jpg', title:'Rooftop Infinity' }];
+      let viewer = pannellum.viewer('panorama', { type: scenes[0].type, panorama: scenes[0].panorama, autoLoad: true, hotSpots: [] });
+      document.getElementById('tourNext').addEventListener('click', () => { sceneIdx = (sceneIdx+1) % scenes.length; viewer.destroy(); viewer = pannellum.viewer('panorama', { type: scenes[sceneIdx].type, panorama: scenes[sceneIdx].panorama, autoLoad:true }); document.getElementById('sceneName').innerText = 'Current: '+scenes[sceneIdx].title; });
+      document.getElementById('tourPrev').addEventListener('click', () => { sceneIdx = (sceneIdx-1+scenes.length) % scenes.length; viewer.destroy(); viewer = pannellum.viewer('panorama', { type: scenes[sceneIdx].type, panorama: scenes[sceneIdx].panorama, autoLoad:true }); document.getElementById('sceneName').innerText = 'Current: '+scenes[sceneIdx].title; });
+
+      // MORTGAGE CALCULATOR
+      const ctx = document.getElementById('mortgageChart').getContext('2d'); let chart;
+      function compute() {
+        const price = parseFloat(document.getElementById('priceInput').value) || 0; const down = parseFloat(document.getElementById('downPercent').value) || 0; const rate = parseFloat(document.getElementById('rateInput').value) || 0; const years = parseFloat(document.getElementById('termInput').value) || 1;
+        const loan = price * (1 - down/100); const monthlyRate = rate/100/12; const months = years*12;
+        let payment = monthlyRate ? loan * monthlyRate * Math.pow(1+monthlyRate, months) / (Math.pow(1+monthlyRate, months)-1) : loan / months;
+        document.getElementById('monthlyPayment').innerText = '₦' + Math.round(payment).toLocaleString();
+        if (chart) chart.destroy();
+        chart = new Chart(ctx, { type:'doughnut', data:{ labels:['Principal','Interest'], datasets:[{ data:[loan, payment*months - loan], backgroundColor:['#D4AF37','#2C2A2F'] }] } });
+      }
+      document.getElementById('calcBtn').addEventListener('click', compute); compute();
+
+      // step form
+      let step = 1;
+      document.querySelectorAll('.nextStep').forEach(b => b.addEventListener('click', () => { document.querySelector(`.step[data-step="${step}"]`).classList.remove('active-step'); step++; document.querySelector(`.step[data-step="${step}"]`).classList.add('active-step'); }));
+      document.getElementById('leadForm').addEventListener('submit', (e) => { e.preventDefault(); alert('Concierge will reply within 2h.'); });
+    })();
+  </script>
+</body>
+</html>
